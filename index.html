@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Emergency Call – 999 Practice</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#ffffff; --ink:#1e293b; --muted:#64748b;
+    --red:#e11d48; --red-d:#be123c; --blue:#2563eb; --blue-d:#1d4ed8;
+    --green:#16a34a; --amber:#f59e0b; --line:#e2e8f0;
+    --op:#2563eb; --caller:#e11d48;
+    --shadow:0 10px 30px rgba(2,6,23,.18);
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(160deg,#1e3a8a 0%,#0f172a 60%,#7f1d1d 130%);
+    min-height:100vh;
+    padding:18px;
+    display:flex;justify-content:center;align-items:flex-start;
+  }
+  .app{width:100%;max-width:820px}
+  .card{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .brand{
+    display:flex;align-items:center;gap:14px;color:#fff;margin:2px 4px 18px;
+  }
+  .brand .logo{
+    width:52px;height:52px;border-radius:14px;background:var(--red);
+    display:grid;place-items:center;font-size:26px;box-shadow:0 6px 16px rgba(225,29,72,.5);
+  }
+  .brand h1{font-size:1.4rem;margin:0;line-height:1.1}
+  .brand p{margin:2px 0 0;opacity:.8;font-size:.85rem}
+
+  .hidden{display:none !important}
+
+  /* ---------- start screen ---------- */
+  .setup{padding:22px}
+  .setup h2{margin:4px 0 4px;font-size:1.05rem}
+  .setup .sub{color:var(--muted);font-size:.85rem;margin:0 0 14px}
+  .block{margin-bottom:22px}
+  .grid{display:grid;gap:10px}
+  .levels{grid-template-columns:repeat(4,1fr)}
+  .roles{grid-template-columns:repeat(2,1fr)}
+  .scenarios{grid-template-columns:repeat(3,1fr)}
+  .opt{
+    border:2px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;
+    background:#fff;text-align:left;transition:.15s;position:relative;font:inherit;color:inherit;
+  }
+  .opt:hover{border-color:#94a3b8;transform:translateY(-1px)}
+  .opt.sel{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.15);background:#f5f9ff}
+  .opt .big{font-weight:800;font-size:1.15rem}
+  .opt .lbl{font-weight:700;margin-top:2px}
+  .opt .desc{font-size:.75rem;color:var(--muted);margin-top:3px;line-height:1.35}
+  .scn{padding:0;overflow:hidden}
+  .scn svg{display:block;width:100%;height:96px;background:#eef2f7}
+  .scn .scn-body{padding:9px 11px}
+  .scn .scn-title{font-weight:700;font-size:.9rem}
+  .scn .scn-de{font-size:.72rem;color:var(--muted)}
+  .badge{
+    display:inline-block;font-size:.66rem;font-weight:800;letter-spacing:.03em;
+    padding:2px 8px;border-radius:999px;margin-top:6px;text-transform:uppercase;color:#fff;
+  }
+  .b-amb{background:var(--red)} .b-fire{background:var(--amber)} .b-pol{background:var(--blue)}
+
+  .startbtn{
+    width:100%;padding:15px;border:none;border-radius:14px;background:var(--green);
+    color:#fff;font-size:1.05rem;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(22,163,74,.35);
+  }
+  .startbtn:disabled{background:#cbd5e1;box-shadow:none;cursor:not-allowed}
+
+  /* ---------- game screen ---------- */
+  .gamehead{
+    display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);
+    border-radius:var(--radius) var(--radius) 0 0;background:#fff;position:sticky;top:0;z-index:5;
+  }
+  .gamehead .thumb{width:52px;height:52px;border-radius:12px;overflow:hidden;flex:none;background:#eef2f7}
+  .gamehead .thumb svg{width:100%;height:100%}
+  .gamehead .meta{flex:1;min-width:0}
+  .gamehead .meta .t{font-weight:800;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
+  .chip{font-size:.66rem;font-weight:800;padding:2px 8px;border-radius:999px;background:#eef2f7;color:#475569}
+  .chip.role{background:#e0edff;color:var(--blue-d)}
+  .chip.lvl{background:#fee2e2;color:var(--red-d)}
+  .iconbtn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 10px;cursor:pointer;font-size:.8rem;font-weight:700;color:#475569}
+
+  .progresswrap{height:6px;background:#eef2f7}
+  .progressbar{height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--red));transition:.4s}
+
+  .scnbanner{position:relative;height:172px;display:flex;justify-content:center;align-items:center;
+    background:#0b1220;border-bottom:1px solid var(--line);overflow:hidden}
+  .scnbanner svg{height:172px;width:auto;max-width:100%;display:block}
+  .scnbanner .cap{position:absolute;left:12px;bottom:10px;background:rgba(15,23,42,.78);color:#fff;
+    padding:5px 12px;border-radius:999px;font-size:.8rem;font-weight:700;backdrop-filter:blur(3px)}
+  .scnbanner .cap .svc{opacity:.85;font-weight:600}
+
+  .transcript{padding:16px;min-height:220px;max-height:52vh;overflow-y:auto;background:#f8fafc}
+  .row{display:flex;margin-bottom:12px}
+  .row.op{justify-content:flex-start}
+  .row.caller{justify-content:flex-end}
+  .bubble{max-width:82%;padding:10px 13px;border-radius:16px;font-size:.95rem;line-height:1.4;position:relative;box-shadow:0 2px 6px rgba(2,6,23,.06)}
+  .row.op .bubble{background:#fff;border:1px solid #dbe4f0;border-bottom-left-radius:5px}
+  .row.caller .bubble{background:var(--caller);color:#fff;border-bottom-right-radius:5px}
+  .who{font-size:.65rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;opacity:.7;margin-bottom:3px;display:flex;align-items:center;gap:5px}
+  .spk{cursor:pointer;border:none;background:transparent;font-size:.9rem;line-height:1;padding:0;opacity:.7}
+  .row.caller .spk{filter:grayscale(1) brightness(3)}
+  .typing{display:inline-flex;gap:4px;padding:12px 14px}
+  .typing span{width:7px;height:7px;border-radius:50%;background:#94a3b8;animation:bl 1s infinite}
+  .typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+  @keyframes bl{0%,60%,100%{opacity:.3}30%{opacity:1}}
+
+  .interact{padding:14px 16px 18px;border-top:1px solid var(--line);background:#fff;border-radius:0 0 var(--radius) var(--radius)}
+  .meta-inst{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:12px;padding:9px 12px;font-size:.82rem;margin-bottom:11px}
+  .meta-inst b{color:#78350f}
+  .prompt-en{font-size:.8rem;color:var(--muted);margin-bottom:9px}
+  .choices{display:grid;gap:9px}
+  .choice{
+    border:2px solid var(--line);background:#fff;border-radius:13px;padding:12px 14px;text-align:left;
+    cursor:pointer;font:inherit;color:inherit;font-size:.92rem;transition:.12s;line-height:1.35;
+  }
+  .choice:hover:not(:disabled){border-color:var(--blue);background:#f5f9ff}
+  .choice.correct{border-color:var(--green);background:#ecfdf5;color:#065f46;font-weight:600}
+  .choice.wrong{border-color:var(--red);background:#fef2f2;color:#991b1b;animation:shake .3s}
+  .choice:disabled{cursor:default}
+  @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+  .typearea{display:flex;gap:8px}
+  .typearea input{flex:1;padding:13px 14px;border:2px solid var(--line);border-radius:13px;font:inherit;font-size:.95rem}
+  .typearea input:focus{outline:none;border-color:var(--blue)}
+  .typearea button{padding:0 18px;border:none;border-radius:13px;background:var(--blue);color:#fff;font-weight:800;cursor:pointer}
+  .hint{margin-top:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;border-radius:12px;padding:9px 12px;font-size:.83rem}
+  .hint .model{font-weight:700}
+  .linkbtn{background:none;border:none;color:var(--blue);font-weight:700;cursor:pointer;font-size:.8rem;padding:6px 0 0;text-decoration:underline}
+  .feedok{color:var(--green);font-weight:700;font-size:.85rem;margin-top:8px}
+
+  /* ---------- end screen ---------- */
+  .end{padding:30px 22px;text-align:center}
+  .stars{font-size:2.4rem;letter-spacing:6px;margin:6px 0 4px}
+  .end h2{margin:6px 0}
+  .end p{color:var(--muted);margin:6px 0 20px}
+  .end .btns{display:grid;gap:10px;max-width:340px;margin:0 auto}
+  .end .btns button{padding:13px;border-radius:13px;border:none;font-weight:800;cursor:pointer;font-size:.95rem}
+  .b-primary{background:var(--green);color:#fff}
+  .b-second{background:#eef2f7;color:#334155}
+  .b-next{background:var(--blue);color:#fff}
+  .foot{color:#e2e8f0;opacity:.6;font-size:.72rem;text-align:center;margin-top:14px}
+
+  @media(max-width:560px){
+    .levels{grid-template-columns:repeat(2,1fr)}
+    .scenarios{grid-template-columns:1fr}
+    .scn svg{height:120px}
+    .brand h1{font-size:1.15rem}
+    .bubble{max-width:88%}
+    .scnbanner,.scnbanner svg{height:132px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="brand">
+    <div class="logo">📞</div>
+    <div>
+      <h1>Emergency Call — 999 Practice</h1>
+      <p>English speaking game · Notruf auf Englisch üben</p>
+    </div>
+  </div>
+
+  <!-- ============ START ============ -->
+  <div id="start" class="card setup">
+    <div class="block">
+      <h2>1 · Level wählen</h2>
+      <p class="sub">Von leicht (U) bis Profi (3). Ab Level 2 gibt es kein Deutsch mehr im Spiel.</p>
+      <div class="grid levels" id="levelGrid"></div>
+    </div>
+
+    <div class="block">
+      <h2>2 · Szenario wählen</h2>
+      <p class="sub">Choose an emergency situation.</p>
+      <div class="grid scenarios" id="scnGrid"></div>
+    </div>
+
+    <div class="block">
+      <h2>3 · Rolle wählen</h2>
+      <p class="sub">Der Computer spielt automatisch die andere Person.</p>
+      <div class="grid roles" id="roleGrid"></div>
+    </div>
+
+    <button class="startbtn" id="startBtn" disabled>Start the call ▶</button>
+  </div>
+
+  <!-- ============ GAME ============ -->
+  <div id="game" class="card hidden">
+    <div class="gamehead">
+      <div class="thumb" id="gThumb"></div>
+      <div class="meta">
+        <div class="t" id="gTitle"></div>
+        <div class="chips">
+          <span class="chip lvl" id="gLevel"></span>
+          <span class="chip role" id="gRole"></span>
+          <span class="chip" id="gStep"></span>
+        </div>
+      </div>
+      <button class="iconbtn" id="quitBtn" title="Menu">⟵</button>
+    </div>
+    <div class="progresswrap"><div class="progressbar" id="gBar"></div></div>
+    <div class="scnbanner" id="gBanner"></div>
+    <div class="transcript" id="transcript"></div>
+    <div class="interact" id="interact"></div>
+  </div>
+
+  <!-- ============ END ============ -->
+  <div id="end" class="card end hidden">
+    <div class="stars" id="eStars"></div>
+    <h2 id="eTitle"></h2>
+    <p id="eMsg"></p>
+    <div class="btns" id="eBtns"></div>
+  </div>
+
+  <div class="foot">Made for ESL classes · Gesamtschule · Made by Mr. Roessing</div>
+</div>
+
+<script>
+/* ============================================================
+   DATA
+============================================================ */
+const svgAmb = `<svg viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="100" fill="#cdeafd"/>
+  <rect y="66" width="200" height="34" fill="#8ed17f"/>
+  <circle cx="160" cy="26" r="13" fill="#ffe066"/>
+  <ellipse cx="40" cy="70" rx="26" ry="9" fill="#7cc36c"/>
+  <rect x="30" y="34" width="8" height="34" fill="#5b7d3a"/><circle cx="34" cy="30" r="14" fill="#4f9d3a"/>
+  <!-- bike -->
+  <circle cx="96" cy="78" r="11" fill="none" stroke="#334155" stroke-width="3"/>
+  <circle cx="122" cy="80" r="11" fill="none" stroke="#334155" stroke-width="3"/>
+  <path d="M96 78 L112 62 L122 80 M112 62 L104 62" stroke="#e11d48" stroke-width="3" fill="none"/>
+  <!-- person lying -->
+  <circle cx="140" cy="84" r="6" fill="#f1c27d"/>
+  <rect x="128" y="86" width="26" height="8" rx="4" fill="#2563eb"/>
+  <text x="10" y="20" font-size="18">🚑</text>
+</svg>`;
+
+const svgFire = `<svg viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="100" fill="#2b2d42"/>
+  <rect y="72" width="200" height="28" fill="#3a3f52"/>
+  <!-- house -->
+  <rect x="66" y="40" width="68" height="44" fill="#e5e7eb"/>
+  <path d="M60 40 L100 16 L140 40 Z" fill="#9ca3af"/>
+  <rect x="94" y="60" width="16" height="24" fill="#6b7280"/>
+  <rect x="74" y="48" width="14" height="14" fill="#fca5a5"/>
+  <rect x="112" y="48" width="14" height="14" fill="#fbbf24"/>
+  <!-- flames -->
+  <path d="M112 48 q6 -12 12 0 q6 -14 6 6 q0 8 -9 8 q-11 0 -9 -8 z" fill="#f97316"/>
+  <path d="M116 52 q4 -8 8 0 q0 6 -4 6 q-6 0 -4 -6z" fill="#fde047"/>
+  <!-- smoke -->
+  <circle cx="120" cy="30" r="7" fill="#6b7280" opacity=".7"/>
+  <circle cx="130" cy="22" r="9" fill="#6b7280" opacity=".55"/>
+  <text x="8" y="22" font-size="18">🔥</text>
+</svg>`;
+
+const svgPol = `<svg viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="100" fill="#bcd7ef"/>
+  <rect y="64" width="200" height="36" fill="#94a3b8"/>
+  <rect y="78" width="200" height="4" fill="#e2e8f0" stroke-dasharray="14 10"/>
+  <line x1="0" y1="80" x2="200" y2="80" stroke="#f8fafc" stroke-width="3" stroke-dasharray="16 12"/>
+  <!-- car -->
+  <rect x="34" y="52" width="60" height="20" rx="6" fill="#1d4ed8"/>
+  <rect x="46" y="42" width="34" height="14" rx="5" fill="#3b82f6"/>
+  <circle cx="48" cy="74" r="8" fill="#1f2937"/><circle cx="86" cy="74" r="8" fill="#1f2937"/>
+  <rect x="60" y="34" width="7" height="6" fill="#ef4444"/><rect x="67" y="34" width="7" height="6" fill="#3b82f6"/>
+  <!-- person -->
+  <circle cx="140" cy="52" r="7" fill="#f1c27d"/>
+  <rect x="135" y="59" width="10" height="18" rx="4" fill="#e11d48"/>
+  <text x="8" y="22" font-size="18">🚓</text>
+</svg>`;
+
+// shared German meta-instructions (Level U & 1 only)
+const metaOp = [
+  "Begrüße den Anrufer und frage, welchen Service er braucht.",
+  "Verbinde weiter und begrüße erneut als richtiger Notdienst.",
+  "Frage nach dem Namen des Anrufers.",
+  "Frage nach dem Ort des Notfalls.",
+  "Frage nach dem Zustand der Person.",
+  "Frage, was passiert ist.",
+  "Gib Anweisungen und beruhige den Anrufer."
+];
+const metaCaller = [
+  "Sag, welchen Notdienst du brauchst.",
+  "Erkläre, dass es ein Notfall ist.",
+  "Nenne deinen Namen.",
+  "Nenne den Ort des Notfalls.",
+  "Beantworte die Frage zum Zustand der Person.",
+  "Beschreibe kurz, was passiert ist.",
+  "Bedanke dich und beende das Gespräch."
+];
+
+// shared accept-keywords (free typing, Level 3). Match = input contains ANY listed phrase.
+const opAcc = [
+  ["which service","what service","service do you need","service"],
+  ["put you through","how can i help","please wait"],
+  ["your name","name please","have your name","name"],
+  ["where are you","where"],
+  null, // step5 scenario-specific
+  ["what happened","happened","tell me what"],
+  null  // step7 scenario-specific
+];
+const callerAcc = [
+  null, // step1 scenario-specific
+  ["emergency","come quickly","quickly"],
+  ["my name is","name is","i am ","im ","i m "],
+  ["we are at","i am at","at the","on the","in the","street","road","park","near"],
+  null, // step5 scenario-specific
+  null, // step6 scenario-specific
+  ["thank you","thanks","understand","ok"]
+];
+
+const SCENARIOS = [
+  {
+    id:"amb", svg:svgAmb, badge:"b-amb", service:"Ambulance",
+    title:"Accident in the park", de:"Unfall im Park",
+    steps:[
+      {op:"Hello, Emergency Services. Which service do you need?", caller:"Hello, I need an ambulance.", cAcc:["ambulance"]},
+      {op:"Please wait while I put you through. — Hello, this is the ambulance service. How can I help?", caller:"It's an emergency. Please come quickly!"},
+      {op:"Can I have your name, please?", caller:"My name is Anna."},
+      {op:"Where are you?", caller:"We are at Green Park, near the lake."},
+      {op:"Is the person breathing? Is the person awake?", oAcc:["breathing","awake","conscious"], caller:"Yes, he is breathing, but his leg is bleeding.", cAcc:["breathing","bleeding","yes"]},
+      {op:"Can you tell me what happened?", caller:"A boy fell off his bike and hurt his leg.", cAcc:["fell","bike","hurt","leg","accident","injured"]},
+      {op:"Stay calm. An ambulance is on its way. Stay with him and don't move him.", oAcc:["stay calm","on its way","dont move","stay with"], caller:"Thank you. I understand."}
+    ]
+  },
+  {
+    id:"fire", svg:svgFire, badge:"b-fire", service:"Fire service",
+    title:"Fire in the kitchen", de:"Feuer in der Küche",
+    steps:[
+      {op:"Hello, Emergency Services. Which service do you need?", caller:"Hello, I need the fire service.", cAcc:["fire"]},
+      {op:"Please wait while I put you through. — Hello, this is the fire service. How can I help?", caller:"It's an emergency. Please come quickly!"},
+      {op:"Can I have your name, please?", caller:"My name is Ben."},
+      {op:"Where are you?", caller:"We are at 12 Baker Street."},
+      {op:"Is everyone out of the building?", oAcc:["everyone out","out of the building","anyone in","everyone"], caller:"Yes, everyone is outside.", cAcc:["outside","everyone","out","yes"]},
+      {op:"Can you tell me what happened?", caller:"There is a fire in the kitchen. There is a lot of smoke.", cAcc:["fire","kitchen","smoke"]},
+      {op:"Stay calm. A fire engine is on its way. Stay outside and don't go back in.", oAcc:["stay calm","on its way","stay outside","dont go back"], caller:"Thank you. I understand."}
+    ]
+  },
+  {
+    id:"pol", svg:svgPol, badge:"b-pol", service:"Police",
+    title:"A car accident", de:"Autounfall auf der Straße",
+    steps:[
+      {op:"Hello, Emergency Services. Which service do you need?", caller:"Hello, I need the police.", cAcc:["police"]},
+      {op:"Please wait while I put you through. — Hello, this is the police. How can I help?", caller:"It's an emergency. Please come quickly!"},
+      {op:"Can I have your name, please?", caller:"My name is Mia."},
+      {op:"Where are you?", caller:"We are on King Street, near the school."},
+      {op:"Is the woman awake? Is she breathing?", oAcc:["awake","breathing","conscious"], caller:"No, she isn't awake.", cAcc:["not awake","isnt awake","unconscious","no"]},
+      {op:"Can you tell me what happened?", caller:"A car hit a woman and drove away.", cAcc:["car","hit","drove away","accident"]},
+      {op:"Stay calm. The police and an ambulance are on their way. Stay with her.", oAcc:["stay calm","on their way","on its way","stay with"], caller:"Thank you. I understand."}
+    ]
+  }
+];
+
+const LEVELS = [
+  {id:"U", name:"Level U", desc:"Einstieg — mit deutscher Hilfe, 3 Optionen.", opts:3, german:true, type:false},
+  {id:"1", name:"Level 1", desc:"Aufbau — deutsche Hinweise, 4 Optionen.", opts:4, german:true, type:false},
+  {id:"2", name:"Level 2", desc:"Only English — 4 options, no German.", opts:4, german:false, type:false},
+  {id:"3", name:"Level 3", desc:"Pro — English only, free typing.", opts:0, german:false, type:true}
+];
+
+const ROLES = [
+  {id:"caller", icon:"📞", label:"Caller", desc:"Du rufst den Notruf an."},
+  {id:"operator", icon:"👮", label:"Operator", desc:"Du nimmst den Notruf an."}
+];
+
+// distractor pools
+const opPool=[], callerPool=[];
+SCENARIOS.forEach(s=>s.steps.forEach(st=>{ if(!opPool.includes(st.op))opPool.push(st.op); if(!callerPool.includes(st.caller))callerPool.push(st.caller); }));
+
+/* ============================================================
+   STATE + HELPERS
+============================================================ */
+let sel={level:0, scn:0, role:0};
+let S={};
+
+const $=id=>document.getElementById(id);
+const t=(de,en)=> LEVELS[S.level].german ? de : en;
+
+function norm(s){return s.toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();}
+function accepts(input, keys){ if(!keys)return false; const n=norm(input); if(n.length<2)return false; return keys.some(k=>n.includes(norm(k))); }
+function sample(pool, n, exclude){
+  const a=pool.filter(x=>x!==exclude); for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}
+  return a.slice(0,n);
+}
+function pickVoice(){
+  const vs=speechSynthesis.getVoices();
+  return vs.find(v=>/en-GB|en_GB|United Kingdom/.test(v.lang+v.name)) || vs.find(v=>/^en/.test(v.lang)) || null;
+}
+function makeUtter(text){
+  const u=new SpeechSynthesisUtterance(text.replace(/—/g," "));
+  u.lang="en-GB"; u.rate=.95; const v=pickVoice(); if(v)u.voice=v; return u;
+}
+// fire-and-forget (manual replay / computer lines)
+function speak(text){
+  if(!("speechSynthesis"in window))return;
+  speechSynthesis.cancel(); speechSynthesis.speak(makeUtter(text));
+}
+// speak, then run cb once when finished — so the next turn never cuts it off
+function speakThen(text, cb){
+  let done=false; const go=()=>{ if(!done){done=true; cb&&cb();} };
+  if(!("speechSynthesis"in window)){ setTimeout(go,650); return; }
+  speechSynthesis.cancel();
+  const u=makeUtter(text); u.onend=go; u.onerror=go;
+  speechSynthesis.speak(u);
+  // safety net in case onend never fires
+  setTimeout(go, Math.min(9000, Math.max(1600, text.length*80)));
+}
+
+/* ============================================================
+   START SCREEN
+============================================================ */
+function buildStart(){
+  $("levelGrid").innerHTML=LEVELS.map((l,i)=>
+    `<button class="opt ${i===sel.level?'sel':''}" data-k="level" data-i="${i}">
+       <div class="big">${l.id}</div><div class="lbl">${l.name}</div><div class="desc">${l.desc}</div>
+     </button>`).join("");
+  $("scnGrid").innerHTML=SCENARIOS.map((s,i)=>
+    `<button class="opt scn ${i===sel.scn?'sel':''}" data-k="scn" data-i="${i}">
+       ${s.svg}
+       <div class="scn-body"><div class="scn-title">${s.title}</div><div class="scn-de">${s.de}</div>
+       <span class="badge ${s.badge}">${s.service}</span></div>
+     </button>`).join("");
+  $("roleGrid").innerHTML=ROLES.map((r,i)=>
+    `<button class="opt ${i===sel.role?'sel':''}" data-k="role" data-i="${i}">
+       <div class="big">${r.icon} ${r.label}</div><div class="desc">${r.desc}</div>
+     </button>`).join("");
+  document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{
+    sel[b.dataset.k]=+b.dataset.i; buildStart(); $("startBtn").disabled=false;
+  });
+  $("startBtn").disabled=false;
+}
+$("startBtn").onclick=startGame;
+
+/* ============================================================
+   GAME ENGINE
+============================================================ */
+function buildTurns(){
+  const scn=SCENARIOS[sel.scn];
+  const turns=[];
+  scn.steps.forEach((st,i)=>{
+    turns.push({role:"operator", step:i, text:st.op,     acc: st.oAcc||opAcc[i]});
+    turns.push({role:"caller",   step:i, text:st.caller, acc: st.cAcc||callerAcc[i]});
+  });
+  return turns;
+}
+
+function startGame(){
+  S={ level:sel.level, scn:sel.scn, role:ROLES[sel.role].id,
+      turns:buildTurns(), turn:0, mistakes:0, hintStage:0 };
+  const scn=SCENARIOS[sel.scn], L=LEVELS[sel.level];
+  $("gThumb").innerHTML=scn.svg;
+  $("gBanner").innerHTML=scn.svg+`<div class="cap">${scn.title} <span class="svc">· ${scn.service}</span></div>`;
+  $("gTitle").textContent=scn.title;
+  $("gLevel").textContent=L.name;
+  $("gRole").textContent=(S.role==="operator"?"👮 Operator":"📞 Caller");
+  $("transcript").innerHTML="";
+  $("start").classList.add("hidden"); $("end").classList.add("hidden");
+  $("game").classList.remove("hidden");
+  nextTurn();
+}
+$("quitBtn").onclick=toMenu;
+function toMenu(){ $("game").classList.add("hidden"); $("end").classList.add("hidden"); $("start").classList.remove("hidden"); }
+
+function updateHead(){
+  const step=Math.min(Math.floor(S.turn/2)+1,7);
+  $("gStep").textContent="Step "+step+" / 7";
+  $("gBar").style.width=(S.turn/S.turns.length*100)+"%";
+}
+
+function addBubble(role,text){
+  const row=document.createElement("div"); row.className="row "+role;
+  const who = role==="operator" ? "👮 Operator" : "📞 Caller";
+  row.innerHTML=`<div class="bubble"><div class="who">${who}
+      <button class="spk" title="Listen" aria-label="listen">🔊</button></div>${text}</div>`;
+  row.querySelector(".spk").onclick=()=>speak(text);
+  $("transcript").appendChild(row);
+  $("transcript").scrollTop=$("transcript").scrollHeight;
+}
+
+function nextTurn(){
+  updateHead();
+  if(S.turn>=S.turns.length){ endGame(); return; }
+  const turn=S.turns[S.turn];
+  if(turn.role===S.role){ renderPlayer(turn); }
+  else { renderComputer(turn); }
+}
+
+function renderComputer(turn){
+  $("interact").innerHTML=`<div class="row ${turn.role}"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  setTimeout(()=>{
+    addBubble(turn.role,turn.text);
+    speak(turn.text);
+    S.turn++;
+    nextTurn();
+  },600);
+}
+
+function renderPlayer(turn){
+  const L=LEVELS[S.level];
+  S.hintStage=0;
+  const metaArr = turn.role==="operator"?metaOp:metaCaller;
+  let html="";
+  if(L.german){
+    html+=`<div class="meta-inst"><b>Deine Aufgabe:</b> ${metaArr[turn.step]}</div>`;
+  }
+  if(L.type){
+    html+=`<div class="typearea">
+        <input id="ans" type="text" autocomplete="off" placeholder="Type your line in English…">
+        <button id="send">Say ▶</button></div>
+        <div id="hintbox"></div>`;
+  } else {
+    const opts=sample(turn.role==="operator"?opPool:callerPool, L.opts-1, turn.text).concat(turn.text);
+    for(let i=opts.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[opts[i],opts[j]]=[opts[j],opts[i]];}
+    html+=`<div class="choices">`+opts.map(o=>`<button class="choice">${o}</button>`).join("")+`</div>`;
+  }
+  $("interact").innerHTML=html;
+
+  if(L.type){
+    const inp=$("ans");
+    $("send").onclick=()=>submitTyped(turn);
+    inp.addEventListener("keydown",e=>{if(e.key==="Enter")submitTyped(turn);});
+    inp.focus();
+  } else {
+    $("interact").querySelectorAll(".choice").forEach(btn=>{
+      btn.onclick=()=>{
+        if(btn.textContent===turn.text){
+          btn.classList.add("correct");
+          $("interact").querySelectorAll(".choice").forEach(b=>b.disabled=true);
+          addBubble(turn.role,turn.text);
+          S.turn++; speakThen(turn.text, nextTurn);
+        } else {
+          btn.classList.add("wrong"); btn.disabled=true; S.mistakes++;
+        }
+      };
+    });
+  }
+}
+
+function submitTyped(turn){
+  const inp=$("ans"); const val=inp.value.trim();
+  if(!val)return;
+  if(accepts(val, turn.acc)){
+    $("interact").innerHTML=`<div class="feedok">✓ Great — message sent!</div>`;
+    addBubble(turn.role, val);
+    S.turn++; speakThen(val, nextTurn);
+  } else {
+    S.mistakes++; S.hintStage++;
+    const box=$("hintbox");
+    if(S.hintStage===1){
+      const kw=(turn.acc&&turn.acc[0])||"";
+      box.innerHTML=`<div class="hint">🔎 Not quite. Your line should mention: <b>"${kw}"</b>. Try again!</div>`;
+    } else {
+      box.innerHTML=`<div class="hint">💡 Model answer: <span class="model">${turn.text}</span><br>
+        <button class="linkbtn" id="useModel">Use this answer ▶</button></div>`;
+      $("useModel").onclick=()=>{ inp.value=turn.text; submitTyped(turn); };
+    }
+    inp.focus(); inp.select();
+  }
+}
+
+/* ============================================================
+   END SCREEN
+============================================================ */
+function endGame(){
+  $("gBar").style.width="100%";
+  const m=S.mistakes;
+  const stars = m===0?3 : m<=2?2 : 1;
+  $("eStars").textContent = "★".repeat(stars)+"☆".repeat(3-stars);
+  const L=LEVELS[S.level];
+  const de = L.german;
+  $("eTitle").textContent = de ? "Anruf beendet! ✅" : "Call completed! ✅";
+  $("eMsg").textContent = de
+    ? (m===0?"Perfekt gemeistert — kein Fehler!":`Gut gemacht! Fehler: ${m}. Übe weiter für drei Sterne.`)
+    : (m===0?"Perfect — no mistakes!":`Well done! Mistakes: ${m}. Try again for three stars.`);
+  const btns=[];
+  btns.push(`<button class="b-primary" id="again">${de?"Nochmal spielen ↻":"Play again ↻"}</button>`);
+  if(S.level<LEVELS.length-1)
+    btns.push(`<button class="b-next" id="nextlvl">${de?"Nächstes Level ▶":"Next level ▶"} (${LEVELS[S.level+1].id})</button>`);
+  btns.push(`<button class="b-second" id="menu">${de?"Zurück zum Menü":"Back to menu"}</button>`);
+  $("eBtns").innerHTML=btns.join("");
+  $("game").classList.add("hidden"); $("end").classList.remove("hidden");
+  $("again").onclick=startGame;
+  $("menu").onclick=toMenu;
+  const nl=$("nextlvl"); if(nl)nl.onclick=()=>{ sel.level=S.level+1; startGame(); };
+}
+
+/* init */
+if("speechSynthesis"in window){ speechSynthesis.onvoiceschanged=()=>{}; speechSynthesis.getVoices(); }
+buildStart();
+</script>
+</body>
+</html>
